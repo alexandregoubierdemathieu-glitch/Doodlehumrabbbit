@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140" width="140" height="140" role="img" aria-labelledby="noxaIconMonoTitle">
+  <title id="noxaIconMonoTitle">Noxa</title>
+  <g transform="translate(38,26)" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="1.8">
+    <g stroke-width="6">
+      <path d="M-10,6 L-10,-10 L6,-10" />
+      <path d="M58,-10 L74,-10 L74,6" />
+      <path d="M-10,72 L-10,98 L6,98" />
+      <path d="M74,72 L74,98 L58,98" />
+    </g>
+    <path stroke-width="14" d="M7,88 L7,0 L57,88 L57,0" />
+  </g>
+</svg>
