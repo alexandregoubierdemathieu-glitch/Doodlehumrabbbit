@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -18 450 124" width="450" height="124" role="img" aria-labelledby="noxaLogoDarkTitle">
+  <title id="noxaLogoDarkTitle">Noxa</title>
+  <!-- icon mark -->
+  <g transform="translate(10,0)">
+    <g fill="none" stroke="#EDF1F1" stroke-width="6" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="1.8">
+      <path d="M-10,6 L-10,-10 L6,-10" />
+      <path d="M58,-10 L74,-10 L74,6" />
+      <path d="M-10,72 L-10,98 L6,98" />
+      <path d="M74,72 L74,98 L58,98" />
+    </g>
+    <g fill="none" stroke="#EDF1F1" stroke-width="14" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="1.8">
+      <path d="M7,88 L7,0 L29,38.72" />
+      <path d="M35,49.28 L57,88 L57,0" />
+    </g>
+    <line x1="29" y1="38.72" x2="35" y2="49.28" stroke="#1EC8B5" stroke-width="4" stroke-linecap="round" />
+    <circle cx="29" cy="38.72" r="5" fill="#1EC8B5" />
+    <circle cx="35" cy="49.28" r="5" fill="#1EC8B5" />
+  </g>
+  <!-- wordmark -->
+  <g transform="translate(130,0)">
+    <g fill="none" stroke="#EDF1F1" stroke-width="14" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="1.8">
+      <path d="M7,88 L7,0 L29,38.72" />
+      <path d="M35,49.28 L57,88 L57,0" />
+      <rect transform="translate(80,0)" x="7" y="7" width="50" height="74" rx="20" />
+      <path transform="translate(160,0)" d="M7,7 L57,81 M57,7 L7,81" />
+      <path transform="translate(240,0)" d="M7,88 L32,7 L57,88 M17,54 L47,54" />
+    </g>
+    <line x1="29" y1="38.72" x2="35" y2="49.28" stroke="#1EC8B5" stroke-width="4" stroke-linecap="round" />
+    <circle cx="29" cy="38.72" r="5" fill="#1EC8B5" />
+    <circle cx="35" cy="49.28" r="5" fill="#1EC8B5" />
+  </g>
+</svg>

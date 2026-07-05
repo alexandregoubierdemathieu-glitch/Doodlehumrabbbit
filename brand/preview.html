@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Noxa — mark and construction</title>
+
+<style>
+  :root {
+    --ink: #14171c;
+    --paper: #edf1f1;
+    --signal: #1ec8b5;
+    --graphite: #1b2024;
+    --hairline: #d6dcdb;
+    --slate: #57636b;
+    --page-bg: #f7f8f7;
+    --page-surface: #ffffff;
+    --page-text: #14171c;
+    --page-muted: #57636b;
+    --page-hairline: #dde2e1;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page-bg: #101314;
+      --page-surface: #171b1d;
+      --page-text: #e9edec;
+      --page-muted: #93a09d;
+      --page-hairline: #2a3033;
+    }
+  }
+  :root[data-theme="dark"] {
+    --page-bg: #101314;
+    --page-surface: #171b1d;
+    --page-text: #e9edec;
+    --page-muted: #93a09d;
+    --page-hairline: #2a3033;
+  }
+  :root[data-theme="light"] {
+    --page-bg: #f7f8f7;
+    --page-surface: #ffffff;
+    --page-text: #14171c;
+    --page-muted: #57636b;
+    --page-hairline: #dde2e1;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--page-bg);
+    color: var(--page-text);
+    font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .mono {
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono", Menlo, Consolas, monospace;
+  }
+
+  .wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 56px 32px 96px;
+  }
+
+  header.page-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 24px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--page-hairline);
+    margin-bottom: 40px;
+    flex-wrap: wrap;
+  }
+
+  .eyebrow {
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--signal);
+    font-weight: 600;
+  }
+
+  h1 {
+    margin: 6px 0 0;
+    font-size: clamp(28px, 4vw, 40px);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  .page-head p {
+    max-width: 30ch;
+    margin: 0;
+    color: var(--page-muted);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 48px;
+  }
+
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  .rail {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+
+  .rail-block h2 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--page-muted);
+    margin: 0 0 10px;
+    font-weight: 600;
+  }
+
+  .rail-block p {
+    font-size: 14px;
+    line-height: 1.55;
+    margin: 0 0 8px;
+    color: var(--page-text);
+  }
+
+  .rail-block p.dim { color: var(--page-muted); font-size: 13px; }
+
+  .spec-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 0;
+    border-bottom: 1px dashed var(--page-hairline);
+    font-size: 12.5px;
+  }
+  .spec-row:last-child { border-bottom: none; }
+  .spec-row dt { color: var(--page-muted); }
+  .spec-row dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+  .swatch-list { display: flex; flex-direction: column; gap: 10px; }
+  .swatch {
+    display: grid;
+    grid-template-columns: 28px 1fr auto;
+    align-items: center;
+    gap: 10px;
+    font-size: 12.5px;
+  }
+  .swatch .chip {
+    width: 28px; height: 28px;
+    border: 1px solid var(--page-hairline);
+  }
+  .swatch .name { color: var(--page-text); }
+  .swatch .hex { color: var(--page-muted); font-variant-numeric: tabular-nums; }
+
+  main { min-width: 0; }
+
+  section { margin-bottom: 56px; }
+  section:last-child { margin-bottom: 0; }
+
+  .section-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--page-muted);
+    margin: 0 0 14px;
+    font-weight: 600;
+  }
+
+  .stage {
+    border: 1px solid var(--page-hairline);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 64px 24px;
+  }
+  .stage.on-paper { background: var(--paper); }
+  .stage.on-ink { background: var(--ink); }
+  .stage svg { max-width: 100%; height: auto; }
+
+  .stage-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--page-hairline);
+    border: 1px solid var(--page-hairline);
+  }
+  .stage-pair .stage { border: none; }
+
+  .icon-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--page-hairline);
+    border: 1px solid var(--page-hairline);
+  }
+  .icon-row .stage { border: none; padding: 32px 12px; flex-direction: column; gap: 10px; }
+  .icon-row .stage svg { display: block; }
+  .icon-row figcaption {
+    font-size: 11px;
+    color: var(--slate);
+    text-align: center;
+  }
+  .icon-row figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+
+  .construction {
+    border: 1px solid var(--page-hairline);
+    background: var(--page-surface);
+    padding: 40px;
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    gap: 36px;
+    align-items: center;
+  }
+  @media (max-width: 700px) {
+    .construction { grid-template-columns: 1fr; }
+  }
+  .construction-notes { display: flex; flex-direction: column; gap: 16px; }
+  .note {
+    display: flex;
+    gap: 12px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .note .idx {
+    color: var(--signal);
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .note .body { color: var(--page-muted); }
+  .note .body strong { color: var(--page-text); font-weight: 600; }
+
+  .manifest {
+    border: 1px solid var(--page-hairline);
+    background: var(--page-surface);
+  }
+  .manifest table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .manifest th {
+    text-align: left;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 10.5px;
+    color: var(--page-muted);
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--page-hairline);
+  }
+  .manifest td {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--page-hairline);
+    vertical-align: middle;
+  }
+  .manifest tr:last-child td { border-bottom: none; }
+  .manifest td.path { white-space: nowrap; }
+  .manifest td.use { color: var(--page-muted); }
+  .swatch-mini { display: inline-flex; align-items: center; gap: 8px; }
+  .swatch-mini .dot { width: 10px; height: 10px; border: 1px solid var(--page-hairline); display: inline-block; }
+
+  footer {
+    margin-top: 64px;
+    padding-top: 20px;
+    border-top: 1px solid var(--page-hairline);
+    font-size: 12px;
+    color: var(--page-muted);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+
+  <header class="page-head">
+    <div>
+      <div class="eyebrow mono">Identité de marque — v1</div>
+      <h1>Noxa</h1>
+    </div>
+    <p>Marque construite pour un logiciel technique : signal, précision, une seule interruption contrôlée.</p>
+  </header>
+
+  <div class="layout">
+    <aside class="rail">
+      <div class="rail-block">
+        <h2 class="mono">Concept</h2>
+        <p>Le monogramme est un « N » tracé d'un seul geste, dont la diagonale est sectionnée puis reliée par un pont — comme un jumper qui saute une piste de circuit imprimé.</p>
+        <p class="dim">Ce détail unique porte toute la couleur de marque ; le reste du système reste stricto sensu à deux tons.</p>
+      </div>
+
+      <div class="rail-block">
+        <h2 class="mono">Construction</h2>
+        <dl style="margin:0;">
+          <div class="spec-row"><dt>Grille lettre</dt><dd class="mono">64 × 88</dd></div>
+          <div class="spec-row"><dt>Empattement</dt><dd class="mono">14</dd></div>
+          <div class="spec-row"><dt>Fermeture</dt><dd class="mono">carrée</dd></div>
+          <div class="spec-row"><dt>Jonction</dt><dd class="mono">onglet 1.8</dd></div>
+          <div class="spec-row"><dt>Pont signal</dt><dd class="mono">Ø10</dd></div>
+        </dl>
+      </div>
+
+      <div class="rail-block">
+        <h2 class="mono">Palette</h2>
+        <div class="swatch-list">
+          <div class="swatch">
+            <span class="chip" style="background:#14171C"></span>
+            <span class="name">Encre</span>
+            <span class="hex mono">#14171C</span>
+          </div>
+          <div class="swatch">
+            <span class="chip" style="background:#EDF1F1"></span>
+            <span class="name">Papier</span>
+            <span class="hex mono">#EDF1F1</span>
+          </div>
+          <div class="swatch">
+            <span class="chip" style="background:#1EC8B5"></span>
+            <span class="name">Signal</span>
+            <span class="hex mono">#1EC8B5</span>
+          </div>
+          <div class="swatch">
+            <span class="chip" style="background:#1B2024"></span>
+            <span class="name">Graphite</span>
+            <span class="hex mono">#1B2024</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main>
+      <section>
+        <p class="section-label mono">Logotype — usage principal</p>
+        <div class="stage-pair">
+          <div class="stage on-paper">
+            <svg viewBox="-8 -18 450 124" width="380" height="105" role="img" aria-label="Noxa, sur fond clair">
+              <g transform="translate(10,0)">
+                <g fill="none" stroke="#14171C" stroke-width="6" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="1.8">
+                  <path d="M-10,6 L-10,-10 L6,-10" /><path d="M58,-10 L74,-10 L74,6" />
+                  <path d="M-10,72 L-10,98 L6,98" /><path d="M74,72 L74,98 L58,98" />
+                </g>
+                <g fill="none" stroke="#14171C" stroke-width="14" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="1.8">
+                  <path d="M7,88 L7,0 L29,38.72" /><path d="M35,49.28 L57,88 L57,0" />
+                </g>
+                <line x1="29" y1="38.72" x2="35" y2="49.28" stroke="#1EC8B5" stroke-width="4" stroke-linecap="round" />
+                <circle cx="29" cy="38.72" r="5" fill="#1EC8B5" /><circle cx="35" cy="49.28" r="5" fill="#1EC8B5" />
+              </g>
+              <g transform="translate(130,0)">
+                <g fill="none" stroke="#14171C" stroke-width="14" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="1.8">
+                  <path d="M7,88 L7,0 L29,38.72" /><path d="M35,49.28 L57,88 L57,0" />
+                  <rect transform="translate(80,0)" x="7" y="7" width="50" height="74" rx="20" />
+                  <path transform="translate(160,0)" d="M7,7 L57,81 M57,7 L7,81" />
+                  <path transform="translate(240,0)" d="M7,88 L32,7 L57,88 M17,54 L47,54" />
+                </g>
+                <line x1="29" y1="38.72" x2="35" y2="49.28" stroke="#1EC8B5" stroke-width="4" stroke-linecap="round" />
+                <circle cx="29" cy="38.72" r="5" fill="#1EC8B5" /><circle cx="35" cy="49.28" r="5" fill="#1EC8B5" />
+              </g>
+            </svg>
+          </div>
+          <div class="stage on-ink">
+            <svg viewBox="-8 -18 450 124" width="380" height="105" role="img" aria-label="Noxa, sur fond sombre">
+              <g transform="translate(10,0)">
+                <g fill="none" stroke="#EDF1F1" stroke-width="6" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="1.8">
+                  <path d="M-10,6 L-10,-10 L6,-10" /><path d="M58,-10 L74,-10 L74,6" />
+                  <path d="M-10,72 L-10,98 L6,98" /><path d="M74,72 L74,98 L58,98" />
+                </g>
+                <g fill="none" stroke="#EDF1F1" stroke-width="14" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="1.8">
+                  <path d="M7,88 L7,0 L29,38.72" /><path d="M35,49.28 L57,88 L57,0" />
+                </g>
+                <line x1="29" y1="38.72" x2="35" y2="49.28" stroke="#1EC8B5" stroke-width="4" stroke-linecap="round" />
+                <circle cx="29" cy="38.72" r="5" fill="#1EC8B5" /><circle cx="35" cy="49.28" r="5" fill="#1EC8B5" />
+              </g>
+              <g transform="translate(130,0)">
+                <g fill="none" stroke="#EDF1F1" stroke-width="14" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="1.8">
+                  <path d="M7,88 L7,0 L29,38.72" /><path d="M35,49.28 L57,88 L57,0" />
+                  <rect transform="translate(80,0)" x="7" y="7" width="50" height="74" rx="20" />
+                  <path transform="translate(160,0)" d="M7,7 L57,81 M57,7 L7,81" />
+                  <path transform="translate(240,0)" d="M7,88 L32,7 L57,88 M17,54 L47,54" />
+                </g>
+                <line x1="29" y1="38.72" x2="35" y2="49.28" stroke="#1EC8B5" stroke-width="4" stroke-linecap="round" />
+                <circle cx="29" cy="38.72" r="5" fill="#1EC8B5" /><circle cx="35" cy="49.28" r="5" fill="#1EC8B5" />
+              </g>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <p class="section-label mono">Mot-symbole seul</p>
+        <div class="stage-pair">
+          <div class="stage on-paper">
+            <svg viewBox="-8 -8 320 104" width="270" height="88" role="img" aria-label="Noxa">
+              <g fill="none" stroke="#14171C" stroke-width="14" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="1.8">
+                <path d="M7,88 L7,0 L29,38.72" /><path d="M35,49.28 L57,88 L57,0" />
+                <rect transform="translate(80,0)" x="7" y="7" width="50" height="74" rx="20" />
+                <path transform="translate(160,0)" d="M7,7 L57,81 M57,7 L7,81" />
+                <path transform="translate(240,0)" d="M7,88 L32,7 L57,88 M17,54 L47,54" />
+              </g>
+              <line x1="29" y1="38.72" x2="35" y2="49.28" stroke="#1EC8B5" stroke-width="4" stroke-linecap="round" />
+              <circle cx="29" cy="38.72" r="5" fill="#1EC8B5" /><circle cx="35" cy="49.28" r="5" fill="#1EC8B5" />
+            </svg>
+          </div>
+          <div class="stage on-ink">
+            <svg viewBox="-8 -8 320 104" width="270" height="88" role="img" aria-label="Noxa">
+              <g fill="none" stroke="#EDF1F1" stroke-width="14" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="1.8">
+                <path d="M7,88 L7,0 L29,38.72" /><path d="M35,49.28 L57,88 L57,0" />
+                <rect transform="translate(80,0)" x="7" y="7" width="50" height="74" rx="20" />
+                <path transform="translate(160,0)" d="M7,7 L57,81 M57,7 L7,81" />
+                <path transform="translate(240,0)" d="M7,88 L32,7 L57,88 M17,54 L47,54" />
+              </g>
+              <line x1="29" y1="38.72" x2="35" y2="49.28" stroke="#1EC8B5" stroke-width="4" stroke-linecap="round" />
+              <circle cx="29" cy="38.72" r="5" fill="#1EC8B5" /><circle cx="35" cy="49.28" r="5" fill="#1EC8B5" />
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <p class="section-label mono">Icône — échelles &amp; version un ton</p>
+        <div class="icon-row">
+          <figure>
+            <div class="stage on-paper" style="padding:32px;">
+              <svg width="72" height="72" viewBox="0 0 140 140">
+                <g transform="translate(38,26)">
+                  <g fill="none" stroke="#14171C" stroke-width="6" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="1.8">
+                    <path d="M-10,6 L-10,-10 L6,-10" /><path d="M58,-10 L74,-10 L74,6" />
+                    <path d="M-10,72 L-10,98 L6,98" /><path d="M74,72 L74,98 L58,98" />
+                  </g>
+                  <g fill="none" stroke="#14171C" stroke-width="14" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="1.8">
+                    <path d="M7,88 L7,0 L29,38.72" /><path d="M35,49.28 L57,88 L57,0" />
+                  </g>
+                  <line x1="29" y1="38.72" x2="35" y2="49.28" stroke="#1EC8B5" stroke-width="4" stroke-linecap="round" />
+                  <circle cx="29" cy="38.72" r="5" fill="#1EC8B5" /><circle cx="35" cy="49.28" r="5" fill="#1EC8B5" />
+                </g>
+              </svg>
+            </div>
+            <figcaption class="mono">72px</figcaption>
+          </figure>
+          <figure>
+            <div class="stage on-paper" style="padding:32px;">
+              <svg width="40" height="40" viewBox="0 0 140 140">
+                <g transform="translate(38,26)">
+                  <g fill="none" stroke="#14171C" stroke-width="6" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="1.8">
+                    <path d="M-10,6 L-10,-10 L6,-10" /><path d="M58,-10 L74,-10 L74,6" />
+                    <path d="M-10,72 L-10,98 L6,98" /><path d="M74,72 L74,98 L58,98" />
+                  </g>
+                  <g fill="none" stroke="#14171C" stroke-width="14" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="1.8">
+                    <path d="M7,88 L7,0 L29,38.72" /><path d="M35,49.28 L57,88 L57,0" />
+                  </g>
+                  <line x1="29" y1="38.72" x2="35" y2="49.28" stroke="#1EC8B5" stroke-width="4" stroke-linecap="round" />
+                  <circle cx="29" cy="38.72" r="5" fill="#1EC8B5" /><circle cx="35" cy="49.28" r="5" fill="#1EC8B5" />
+                </g>
+              </svg>
+            </div>
+            <figcaption class="mono">40px</figcaption>
+          </figure>
+          <figure>
+            <div class="stage on-paper" style="padding:32px;">
+              <svg width="22" height="22" viewBox="0 0 140 140">
+                <g transform="translate(38,26)">
+                  <g fill="none" stroke="#14171C" stroke-width="6" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="1.8">
+                    <path d="M-10,6 L-10,-10 L6,-10" /><path d="M58,-10 L74,-10 L74,6" />
+                    <path d="M-10,72 L-10,98 L6,98" /><path d="M74,72 L74,98 L58,98" />
+                  </g>
+                  <g fill="none" stroke="#14171C" stroke-width="14" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="1.8">
+                    <path d="M7,88 L7,0 L29,38.72" /><path d="M35,49.28 L57,88 L57,0" />
+                  </g>
+                  <line x1="29" y1="38.72" x2="35" y2="49.28" stroke="#1EC8B5" stroke-width="4" stroke-linecap="round" />
+                  <circle cx="29" cy="38.72" r="5" fill="#1EC8B5" /><circle cx="35" cy="49.28" r="5" fill="#1EC8B5" />
+                </g>
+              </svg>
+            </div>
+            <figcaption class="mono">22px — favicon</figcaption>
+          </figure>
+          <figure>
+            <div class="stage on-paper" style="padding:32px; color:#14171C;">
+              <svg width="56" height="56" viewBox="0 0 140 140">
+                <g transform="translate(38,26)" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="1.8">
+                  <g stroke-width="6">
+                    <path d="M-10,6 L-10,-10 L6,-10" /><path d="M58,-10 L74,-10 L74,6" />
+                    <path d="M-10,72 L-10,98 L6,98" /><path d="M74,72 L74,98 L58,98" />
+                  </g>
+                  <path stroke-width="14" d="M7,88 L7,0 L57,88 L57,0" />
+                </g>
+              </svg>
+            </div>
+            <figcaption class="mono">un ton — gravure</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section>
+        <p class="section-label mono">Anatomie du monogramme</p>
+        <div class="construction">
+          <svg viewBox="0 0 140 140" width="100%" height="auto" style="max-width:280px; justify-self:center;">
+            <g stroke="var(--page-hairline)" stroke-width="1">
+              <line x1="38" y1="16" x2="38" y2="124" />
+              <line x1="102" y1="16" x2="102" y2="124" />
+              <line x1="12" y1="26" x2="128" y2="26" />
+              <line x1="12" y1="114" x2="128" y2="114" />
+            </g>
+            <g transform="translate(38,26)">
+              <g fill="none" stroke="var(--page-text)" stroke-width="6" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="1.8">
+                <path d="M-10,6 L-10,-10 L6,-10" /><path d="M58,-10 L74,-10 L74,6" />
+                <path d="M-10,72 L-10,98 L6,98" /><path d="M74,72 L74,98 L58,98" />
+              </g>
+              <g fill="none" stroke="var(--page-text)" stroke-width="14" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="1.8">
+                <path d="M7,88 L7,0 L29,38.72" /><path d="M35,49.28 L57,88 L57,0" />
+              </g>
+              <line x1="29" y1="38.72" x2="35" y2="49.28" stroke="#1EC8B5" stroke-width="4" stroke-linecap="round" />
+              <circle cx="29" cy="38.72" r="5" fill="#1EC8B5" /><circle cx="35" cy="49.28" r="5" fill="#1EC8B5" />
+            </g>
+          </svg>
+          <div class="construction-notes">
+            <div class="note"><span class="idx mono">01</span><span class="body"><strong>Cadre repère.</strong> Les crochets d'angle cadrent le monogramme comme un point de mesure — il se lit comme un symbole, pas comme une lettre isolée.</span></div>
+            <div class="note"><span class="idx mono">02</span><span class="body"><strong>Angle sectionné.</strong> La jonction du N est volontairement aiguë (≈30°) puis tronquée à l'onglet — d'où l'arête coupée au lieu d'une pointe.</span></div>
+            <div class="note"><span class="idx mono">03</span><span class="body"><strong>Le pont.</strong> Deux pastilles et un trait signal relient la coupure — seule tache de couleur du système.</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <p class="section-label mono">Fichiers livrés — /brand</p>
+        <div class="manifest">
+          <table>
+            <thead>
+              <tr><th>Fichier</th><th>Fond</th><th>Usage</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="path mono">noxa-logo-horizontal.svg</td><td><span class="swatch-mini"><span class="dot" style="background:#EDF1F1"></span>clair</span></td><td class="use">Lockup principal, en-têtes, signatures</td></tr>
+              <tr><td class="path mono">noxa-logo-horizontal-dark.svg</td><td><span class="swatch-mini"><span class="dot" style="background:#14171C"></span>sombre</span></td><td class="use">Lockup principal sur fond encre</td></tr>
+              <tr><td class="path mono">noxa-wordmark.svg</td><td><span class="swatch-mini"><span class="dot" style="background:#EDF1F1"></span>clair</span></td><td class="use">Mot-symbole seul, sans l'icône</td></tr>
+              <tr><td class="path mono">noxa-wordmark-dark.svg</td><td><span class="swatch-mini"><span class="dot" style="background:#14171C"></span>sombre</span></td><td class="use">Mot-symbole seul sur fond encre</td></tr>
+              <tr><td class="path mono">noxa-icon.svg</td><td><span class="swatch-mini"><span class="dot" style="background:#EDF1F1"></span>clair</span></td><td class="use">Icône app, avatar, favicon</td></tr>
+              <tr><td class="path mono">noxa-icon-dark.svg</td><td><span class="swatch-mini"><span class="dot" style="background:#14171C"></span>sombre</span></td><td class="use">Icône sur fond encre</td></tr>
+              <tr><td class="path mono">noxa-icon-mono.svg</td><td><span class="swatch-mini"><span class="dot" style="background:#888"></span>1 ton</span></td><td class="use">Gravure, tampon, impression 1 couleur (currentColor)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer>
+        <span>Noxa — système de marque v1</span>
+        <span class="mono">brand/*.svg</span>
+      </footer>
+    </main>
+  </div>
+</div>
+</body>
+</html>
